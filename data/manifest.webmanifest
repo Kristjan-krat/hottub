@@ -1,0 +1,9 @@
+{
+  "name": "KRAT Heiturpottur",
+  "short_name": "Heiturpottur",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eaf7fd",
+  "theme_color": "#0796d1",
+  "icons": []
+}

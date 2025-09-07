@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KRAT • Heitur pottur</title>
+  <meta name="theme-color" content="#0796d1">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/logo-krat.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js'));}</script>
+</head>
+<body>
+  <header>
+    <a href="https://pipulagnir.krat.is" target="_blank" rel="noopener" class="brand">
+      <img src="/logo-krat.png" onerror="this.onerror=null;this.src='/logo-krat.svg';" alt="KRAT">
+    </a>
+    <nav>
+      <a href="#" id="tab-home" class="active">Home</a>
+      <a href="#" id="tab-settings">Settings</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home">
+      <div class="temp-card">
+        <div class="setpoint">
+          <div class="label">Setpoint</div>
+          <div class="dial-wrap">
+            <canvas id="dial" width="240" height="240"></canvas>
+            <div class="dial-buttons">
+              <button id="sp-down" aria-label="down">−</button>
+              <div id="sp-value">--.-°C</div>
+              <button id="sp-up" aria-label="up">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="temp-row under-dial">
+          <div class="temp reading"><div class="label">Supply (PT1)</div><div id="t_supply" class="value">No probe</div></div>
+          <div class="temp reading"><div class="label">Tub (PT2)</div><div id="t_tub" class="value">No probe</div></div>
+        </div>
+      </div>
+
+      <section class="controls">
+        <div class="row">
+          <button id="btn-fill" class="big good" data-id="valve_inlet"><span>Fill tub</span></button>
+        </div>
+        <div class="row">
+          <button id="drain" class="big danger"><span>Empty hottub</span></button>
+        </div>
+      </section>
+    </section>
+
+    <section id="settings" style="display:none">
+      <div class="card">
+        <h3>Settings</h3>
+        <h4>Mixing (3‑way)</h4>
+        <div class="grid2">
+          <div><label for="t_dead">Deadband (±°C)</label><input id="t_dead" type="number" step="0.1" value="0.4"></div>
+          <div><label for="t_pulse">Pulse length (ms)</label><input id="t_pulse" type="number" step="100" value="1200"></div>
+          <div><label for="t_settle">Settle time (ms)</label><input id="t_settle" type="number" step="100" value="6000"></div>
+          <div><label for="t_ppm">Max pulses/min</label><input id="t_ppm" type="number" step="1" value="6"></div>
+          <div><label for="t_scald">Anti-scald (°C)</label><input id="t_scald" type="number" step="0.5" value="50"></div>
+        </div>
+
+        <h4>Sensor configuration</h4>
+        <div class="grid2">
+          <div>
+            <h4>PT1 — Supply</h4>
+            <label>Type</label>
+            <select id="s1_type">
+              <option value="0">NTC 10k (B3950)</option>
+              <option value="3">DS18B20 (digital)</option>
+              <option value="2">PT (2‑point linear)</option>
+            </select>
+            <div class="row2">
+              <div><label>Topology</label><select id="s1_top"><option value="0">Pull‑up</option><option value="1">Pull‑down</option></select></div>
+              <div><label>Rseries (Ω)</label><input id="s1_Rs" type="number" value="10000"></div>
+            </div>
+            <div class="row2 ntc1"><div><label>R0 (Ω@25°C)</label><input id="s1_R0" type="number" value="10000"></div><div><label>Beta</label><input id="s1_B" type="number" value="3950"></div></div>
+            <div class="row2 pt1"><div><label>Scale</label><input id="s1_scale" type="number" step="0.0001" value="0"></div><div><label>Offset</label><input id="s1_off" type="number" step="0.01" value="0"></div></div>
+            <div class="row2 ds1"><div><label>DS pin (GPIO)</label><input id="s1_dspin" type="number" value="8"></div><div><label>DS index</label><input id="s1_dsidx" type="number" value="0"></div></div>
+          </div>
+          <div>
+            <h4>PT2 — Tub</h4>
+            <label>Type</label>
+            <select id="s2_type">
+              <option value="0">NTC 10k (B3950)</option>
+              <option value="3">DS18B20 (digital)</option>
+              <option value="2">PT (2‑point linear)</option>
+            </select>
+            <div class="row2">
+              <div><label>Topology</label><select id="s2_top"><option value="0">Pull‑up</option><option value="1">Pull‑down</option></select></div>
+              <div><label>Rseries (Ω)</label><input id="s2_Rs" type="number" value="10000"></div>
+            </div>
+            <div class="row2 ntc2"><div><label>R0 (Ω@25°C)</label><input id="s2_R0" type="number" value="10000"></div><div><label>Beta</label><input id="s2_B" type="number" value="3950"></div></div>
+            <div class="row2 pt2"><div><label>Scale</label><input id="s2_scale" type="number" step="0.0001" value="0"></div><div><label>Offset</label><input id="s2_off" type="number" step="0.01" value="0"></div></div>
+            <div class="row2 ds2"><div><label>DS pin (GPIO)</label><input id="s2_dspin" type="number" value="9"></div><div><label>DS index</label><input id="s2_dsidx" type="number" value="0"></div></div>
+          </div>
+        </div>
+
+        <h4>Mode</h4>
+        <select id="mode" style="width:100%">
+          <option value="mix_control">Mix control (3‑way)</option>
+          <option value="static_mixer">Static mixer</option>
+          <option value="manual">Manual</option>
+        </select>
+      </div>
+    </section>
+
+    <footer>
+      <small><span id="ver">v1.9.8</span> • 2025-08-25 • Made by
+        <a href="https://pipulagnir.krat.is" target="_blank" rel="noopener">KRAT Pípulagnir</a> •
+        <a href="tel:+3547728456">+354 772 8456</a> •
+        <a href="https://pipulagnir.krat.is" target="_blank" rel="noopener">pipulagnir.krat.is</a>
+      </small>
+    </footer>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
