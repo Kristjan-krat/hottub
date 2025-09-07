@@ -153,3 +153,75 @@ void setup(){
 void loop(){
   server.handleClient();
 }
+
+#include "wifi_provisioner.h"
+#include <ESPAsyncWebServer.h>
+#include <ArduinoJson.h>
+
+WifiProvisioner wifiProv;
+AsyncWebServer server(80);
+
+static void json(AsyncWebServerRequest* req, int code, const String& body) {
+  AsyncWebServerResponse* res = req->beginResponse(code, "application/json", body);
+  res->addHeader("Cache-Control", "no-store");
+  req->send(res);
+}
+
+void setup() {
+  // ...
+  wifiProv.begin("KRAT-HotTub", "hottub123"); // your fallback AP SSID/pass
+
+  // -------- API: scan --------
+  server.on("/api/wifi/scan", HTTP_GET, [](AsyncWebServerRequest* req){
+    json(req, 200, wifiProv.scanJson());
+  });
+
+  // -------- API: status --------
+  server.on("/api/wifi/status", HTTP_GET, [](AsyncWebServerRequest* req){
+    WifiStatus s = wifiProv.getStatus();
+    StaticJsonDocument<256> doc;
+    doc["mode"] = s.mode;
+    doc["ssid"] = s.ssid;
+    doc["ip"] = s.ip;
+    doc["rssi"] = s.rssi;
+    doc["wl"] = (int)s.wl;
+    String out; serializeJson(doc, out);
+    json(req, 200, out);
+  });
+
+  // -------- API: connect (test only) --------
+  server.on("/api/wifi/test", HTTP_POST, nullptr, nullptr,
+    [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t, size_t){
+      StaticJsonDocument<256> doc;
+      DeserializationError err = deserializeJson(doc, data, len);
+      if (err) { json(req, 400, "{\"ok\":false,\"err\":\"bad_json\"}"); return; }
+      String ssid = doc["ssid"] | "";
+      String pass = doc["password"] | "";
+      bool ok = wifiProv.connectAttempt(ssid, pass, 20000);
+      json(req, 200, String("{\"ok\":") + (ok?"true":"false") + "}");
+    });
+
+  // -------- API: connect & save --------
+  server.on("/api/wifi/connect", HTTP_POST, nullptr, nullptr,
+    [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t, size_t){
+      StaticJsonDocument<256> doc;
+      if (deserializeJson(doc, data, len)) { json(req, 400, "{\"ok\":false,\"err\":\"bad_json\"}"); return; }
+      String ssid = doc["ssid"] | "";
+      String pass = doc["password"] | "";
+      bool ok = wifiProv.saveAndReconnect(ssid, pass, 20000);
+      json(req, ok?200:500, String("{\"ok\":") + (ok?"true":"false") + "}");
+    });
+
+  // -------- API: forget --------
+  server.on("/api/wifi/forget", HTTP_DELETE, [](AsyncWebServerRequest* req){
+    wifiProv.forget();
+    json(req, 200, "{\"ok\":true}");
+  });
+
+  server.begin();
+}
+
+void loop() {
+  wifiProv.loop();
+  // ...
+}
